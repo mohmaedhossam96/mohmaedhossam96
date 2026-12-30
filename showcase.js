@@ -109,140 +109,160 @@
       <td data-col="Result">${n}</td><td data-col="Unit cost">EGP ${cost}</td><td data-col="Spend">EGP ${spend}</td></tr>`).join('')}</tbody></table>`;
 })();
 
-// Video collections. No request to Facebook is made until a visitor chooses an original.
+
+// Public Facebook snapshots, 30 December 2026. The Like and Comment counters
+// come from each embedded video. Rounded views come from its public title.
+// Never substitute aggregate reactions, advertising results or hidden counts.
+// [brand, link index, Facebook video ID, title, likes, comments, views]
 (() => {
   'use strict';
-  const local=[
-    ['ekson','Training in VR','EKSON','Fire safety, machine downtime, inspections and warehouse training.'],
-    ['biggest','Fit in focus','Biggest','A polo, a black shirt, casual wear and a blazer in sizes up to 8XL.'],
-    ['raif','A closer look','Raif Leather','Upholstery materials in brown, cream and deep blue, followed by velvet.'],
-    ['results','Ad results','Meta Ads','40 website purchases, 4.6K conversations, 183.6K accounts reached and 67.9K post engagements across four separate campaigns.']
-  ].map(([id,title,brand,alt])=>({id,title,brand,alt,thumb:'assets/films/'+id+'.webp',src:'assets/films/'+id+'.mp4'}));
-  // Canonical IDs resolved from the public share links in projects.js. Null entries are photo posts.
-  const originalIDs = {
-    raif: ["3105224126506023", "1896379918051319", "4615862868695475", "902623089514957", "2136489460246791", "954524734097849", "1851273248873260", "1004267155596843", "1119994346984179", "1868600040509790", "3898101007159183", "26437282929294650", "34219048011073274", "874159578957301"],
-    biggest: [null, null, null, "1408707157874395", "903077299147523", "3791347241167226", "1230812728987653", "1638004500672410", null, "1316133603159432", "1378908677273363", "2208838323300272", "1173991564603763", "25321759967417066", "1300775107824483", "1977766853022966", "1154765986526113", "1154079309961021", "4354051788214617"],
-  };
-  const originals=(key,brand)=>originalIDs[key].map((id,i)=>{
-    if(!id)return null;
-    const link=work.links[key][i], reel=link.includes('/share/r/');
-    const url='https://www.facebook.com/'+(reel?'reel/':'Biggest.mens.wear/videos/')+id+'/';
-    return {id,brand,index:i,thumb:work.thumbs[key][i],link,url,title:(reel?'Reel ':'Video ')+pad(i+1)};
-  }).filter(Boolean);
-  const collections=[
-    {name:'Showreels',clips:local},
-    {name:'Biggest',key:'biggest',clips:originals('biggest','Biggest')},
-    {name:'Raif Leather',key:'raif',clips:originals('raif','Raif Leather')}
+  const snapshots = [
+    ["biggest", 14, "1300775107824483", "Gabardine trousers", 194, 351, "38K"],
+    ["raif", 12, "34219048011073274", "What to check before buying", 379, 40, "30K"],
+    ["biggest", 18, "4354051788214617", "One blazer, seven colours", 180, 241, "37K"],
+    ["biggest", 9, "1316133603159432", "Outerwear up to 8XL", 130, 230, "25K"],
+    ["raif", 3, "902623089514957", "Exploring the range", 260, 24, "25K"],
+    ["biggest", 11, "2208838323300272", "Store opening", 376, 33, null],
+    ["biggest", 16, "1154765986526113", "Cargo trousers", 135, 323, null],
+    ["raif", 9, "1868600040509790", "Surface details", 77, 29, "7.2K"],
+    ["biggest", 17, "1154079309961021", "The blazer collection", 172, 176, "38K"],
+    ["biggest", 7, "1638004500672410", "How to style a blazer", 125, 99, null],
+    ["raif", 4, "2136489460246791", "Leather for every finish", 121, 15, "11K"],
+    ["biggest", 12, "1173991564603763", "A closer look at gabardine", 115, 122, "20K"],
+    ["raif", 7, "1004267155596843", "At the fabric counter", 111, 17, "9.1K"],
+    ["biggest", 13, "25321759967417066", "Shirts up to 8XL", 103, 112, "20K"],
+    ["biggest", 3, "1408707157874395", "Printed summer shirts", 100, 14, "15K"],
+    ["raif", 10, "3898101007159183", "Shoe materials", 99, 16, "8.7K"],
+    ["biggest", 15, "1977766853022966", "The seasonal sale", 98, 213, "24K"],
+    ["raif", 8, "1119994346984179", "Colour and texture", 93, 12, "6.8K"],
+    ["raif", 11, "26437282929294650", "From bags to upholstery", 85, 22, "7K"],
+    ["raif", 6, "1851273248873260", "Materials for bags", 74, 14, "5.3K"],
+    ["raif", 13, "874159578957301", "The sample book", 74, 27, "7K"],
+    ["raif", 2, "4615862868695475", "Cairo Leather Fair", 57, 14, "5.4K"],
+    ["biggest", 4, "903077299147523", "6 October store tour", 49, 4, "6.7K"],
+    ["biggest", 10, "1378908677273363", "Gabardine shirts", 47, 55, "10K"],
+    ["raif", 5, "954524734097849", "Evening shoe materials", 42, 10, "3.5K"],
+    ["raif", 1, "1896379918051319", "Materials for modern designs", 39, 1, "3.3K"],
+    ["biggest", 5, "3791347241167226", "Leather jackets", 38, 46, "6.3K"],
+    ["biggest", 6, "1230812728987653", "Waterproof jackets", 36, 34, "5.4K"],
+    ["raif", 0, "3105224126506023", "Inside the showroom", 35, 2, "4.1K"],
   ];
-  const frame=$('#frame'), picks=$('#picks'), shelves=$('#shelves'), status=$('#filmStatus');
-  let shelf=0, position=0, video, liveFrame;
-  const playIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 20 12 6 20Z" fill="currentColor" stroke-width="1"/></svg>';
-  const mark=(group,index)=>[...group.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
-  const setStatus=(clip)=>{
-    status.innerHTML=clip.src?'':`<span>Facebook player</span><a href="${clip.link}" target="_blank" rel="noopener noreferrer">Open on Facebook ↗</a>`;
-  };
-  function reset(){
-    if(video){video.pause();video.removeAttribute('src');video.load();video=null}
-    liveFrame=null;
-    frame.replaceChildren();
-  }
-  function showOriginal(clip){
-    reset();
-    const height=Math.floor(frame.clientHeight), w=Math.floor(Math.min(frame.clientWidth,(clip.index===0?2/3:9/16)*height));
-    const embed=document.createElement('iframe');
-    embed.title=clip.brand+' · '+clip.title+' on Facebook';
-    embed.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
-    embed.allowFullscreen=true;
-    embed.width=w;embed.height=height;
-    embed.src='https://www.facebook.com/plugins/video.php?href='+encodeURIComponent(clip.url)+'&show_text=false&width='+w+'&height='+height;
-    liveFrame=embed;
-    frame.append(embed);
-  }
-  function cue(clip,playNow){
-    reset();
-    frame.classList.toggle('vertical',!clip.src);
-    frame.style.setProperty('--blur',clip.src?'none':'url("'+clip.thumb+'")');
-    setStatus(clip);
+  const all=snapshots.map(([key,i,id,title,likes,comments,views])=>{
+    const reel=work.links[key][i].includes('/share/r/');
+    const url='https://www.facebook.com/'+(reel?'reel/':'Biggest.mens.wear/videos/')+id+'/';
+    return {key,i,id,title,likes,comments,views,url,reel,thumb:work.thumbs[key][i],
+      brand:key==='biggest'?'Biggest':'Raif Leather'};
+  });
+  const frame=$('#frame'),picks=$('#picks'),filters=$('#shelves'),sort=$('#sortClips');
+  const icon=name=>'<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>';
+  const viewLink=$('#viewOriginal');
+  let clips=all.slice(),current=null,brand='all',messageTimer;
+  const stat=(symbol,label,value)=>'<div><dt>'+icon(symbol)+label+'</dt><dd>'+value+'</dd></div>';
+  function poster(){
     const button=document.createElement('button');
     button.className='curtain';
-    button.setAttribute('aria-label','Play '+clip.brand+' · '+clip.title+(clip.src?'':' on the embedded Facebook player'));
-    button.innerHTML=`<img src="${clip.thumb}" alt=""><span>${playIcon}</span>`;
-    if(clip.src){
-      const player=document.createElement('video');
-      video=player;
-      player.controls=true;player.playsInline=true;player.preload='none';
-      player.poster=clip.thumb;
-      player.setAttribute('aria-label',clip.title+' · '+clip.alt);
-      player.src=clip.src;
-      player.addEventListener('error',()=>{
-        if(player!==video||!player.hasAttribute('src'))return;
-        status.innerHTML='<a href="'+clip.src+'">Open MP4 directly ↗</a>';
-      });
-      const start=()=>{
-        button.remove();
-        frame.append(player);
-        player.play().catch(()=>{if(player===video&&player.paused)player.controls=true});
-      };
-      button.onclick=()=>{start();player.focus({preventScroll:true})};
-      if(playNow)start();else frame.append(button);
-    }else{
-      button.onclick=()=>showOriginal(clip);
-      if(playNow)showOriginal(clip);else frame.append(button);
+    button.setAttribute('aria-label','Play '+current.title+' in the Facebook player');
+    button.innerHTML='<img alt="" src="'+current.thumb+'"><span>'+icon('play')+'</span>';
+    button.onclick=embed;
+    frame.style.setProperty('--preview','url("'+current.thumb+'")');
+    frame.removeAttribute("aria-busy");
+    frame.replaceChildren(button);
+  }
+  function embed(){
+    if(frame.querySelector('iframe'))return;
+    const height=frame.clientHeight,ratio=current.key==='raif'&&current.i===0?2/3:9/16;
+    const width=Math.floor(Math.min(frame.clientWidth,height*ratio));
+    const player=document.createElement('iframe');
+    player.title=current.brand+' · '+current.title+' on Facebook';
+    player.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+    player.allowFullscreen=true;
+    player.width=width;player.height=height;
+    player.src='https://www.facebook.com/plugins/video.php?href='+encodeURIComponent(current.url)+
+      '&show_text=false&width='+width+'&height='+height;
+    frame.setAttribute('aria-busy','true');
+    const ready=()=>{if(player.isConnected)frame.removeAttribute('aria-busy')};
+    player.addEventListener('load',ready,{once:true});
+    setTimeout(ready,12000);
+    frame.replaceChildren(player);
+  }
+  function markSelected(reveal){
+    const n=clips.indexOf(current);
+    $('#indexText').textContent=pad(n+1)+' / '+pad(clips.length);
+    [...picks.children].forEach((el,i)=>el.setAttribute('aria-pressed',i===n));
+    const item=picks.children[n];
+    if(reveal&&(item.offsetTop<picks.scrollTop||item.offsetTop+item.offsetHeight>picks.scrollTop+picks.clientHeight))
+      picks.scrollTop=item.offsetTop-(picks.clientHeight-item.offsetHeight)/2;
+  }
+  function select(clip,{load=false,reveal=true,mobile=false}={}){
+    const changed=current!==clip;
+    current=clip;
+    if(changed){
+      $('#credit').textContent=clip.brand+' · '+(clip.reel?'Reel':'Video');
+      $('#clipTitle').textContent=clip.title;
+      $('#counts').innerHTML=stat('like','Likes',clip.likes)+stat('chat','Comments',clip.comments)+
+        (clip.views?stat('views','Views',clip.views):'');
+      viewLink.href=clip.url;
+      $('#copied').textContent='';
+      poster();
+    }
+    markSelected(reveal);
+    if(load)embed();
+    if(mobile&&matchMedia('(max-width: 820px)').matches){
+      $('.screen').scrollIntoView({block:'start'});
     }
   }
-  function choose(n,playNow=true,reveal=false){
-    const {clips}=collections[shelf];
-    position=(n+clips.length)%clips.length;
-    const clip=clips[position];
-    mark(picks,position);
-    $('#clipTitle').textContent=clip.title;
-    $('#credit').textContent=clip.brand+(clip.src?'  ·  Silent edit  ·  0:16':'  ·  Facebook original');
-    $('#indexText').textContent=pad(position+1)+' / '+pad(clips.length);
-    cue(clip,playNow);
-    const item=picks.children[position];
-    if(item.offsetTop<picks.scrollTop || item.offsetTop+item.offsetHeight>picks.scrollTop+picks.clientHeight)
-      picks.scrollTop=item.offsetTop-(picks.clientHeight-item.offsetHeight)/2;
-    if(reveal&&matchMedia('(max-width: 800px)').matches&&frame.getBoundingClientRect().top<60)
-      frame.scrollIntoView({block:'start'});
-  }
-  function openCollection(index,n=0,playNow=false){
-    shelf=index;
-    mark(shelves,index);
+  function render(key,keep=false,preferred=null){
+    brand=key;
+    clips=all.filter(c=>brand==='all'||c.key===brand);
+    const order=sort.value;
+    if(order!=='featured')clips.sort((a,b)=>b[order]-a[order]);
+    for(const b of filters.children)b.setAttribute('aria-pressed',b.dataset.key===key);
     picks.replaceChildren();
-    collections[shelf].clips.forEach((clip,i)=>{
-      const b=document.createElement('button');
-      b.innerHTML=`<img loading="lazy" src="${clip.thumb}" alt=""><span><strong>${clip.title}</strong><span>${clip.brand} · ${clip.src?'0:16':'Facebook'}</span></span>${playIcon}`;
-      b.setAttribute('aria-label','Play '+clip.brand+' · '+clip.title+(clip.src?'':' in Facebook player'));
-      b.onclick=()=>choose(i,true,true);
-      picks.append(b);
-    });
+    $('#numClips').textContent=clips.length;
+    for(const clip of clips){
+      const item=document.createElement('button');
+      item.setAttribute('aria-label',clip.brand+' · '+clip.title+', '+clip.likes+' likes, '+clip.comments+' comments');
+      item.innerHTML='<img loading="lazy" src="'+clip.thumb+'" alt=""><span class="clipInfo"><b>'+clip.title+
+        '</b><span>'+clip.brand+'</span></span><span class="miniCounts"><span title="Likes">'+icon('like')+clip.likes+
+        '</span><span title="Comments">'+icon('chat')+clip.comments+'</span></span>';
+      item.onclick=()=>select(clip,{load:true,mobile:true});
+      picks.append(item);
+    }
     picks.scrollTop=0;
-    choose(n,playNow);
+    select(preferred||(keep&&clips.includes(current)?current:clips[0]),{reveal:!!preferred});
   }
-  collections.forEach((c,i)=>{
-    const b=document.createElement('button');b.textContent=c.name;
-    b.setAttribute('aria-label',c.name+(i?' on Facebook':'')+' · '+c.clips.length+' videos');
-    b.onclick=()=>{openCollection(i);if(frame.getBoundingClientRect().top<60)frame.scrollIntoView({block:'start'})};
-    shelves.append(b);
-  });
-  $('#prior').onclick=()=>choose(position-1);
-  $('#after').onclick=()=>choose(position+1);
-  $('#recap').onclick=()=>openCollection(0,3,true);
-  window.playOriginal=(key,i)=>{
-    const index=collections.findIndex(group=>group.key===key);
-    const n=collections[index].clips.findIndex(clip=>clip.index===i);
-    openCollection(index,n,true);
+  for(const b of filters.children)b.onclick=()=>render(b.dataset.key,true);
+  sort.onchange=()=>render(brand);
+  function move(delta){
+    const n=(clips.indexOf(current)+delta+clips.length)%clips.length;
+    select(clips[n],{load:!!frame.querySelector('iframe')});
+  }
+  $('#prior').onclick=()=>move(-1);
+  $('#after').onclick=()=>move(1);
+  picks.onkeydown=e=>{
+    if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    const i=[...picks.children].indexOf(document.activeElement);
+    const target=e.key==='Home'?0:e.key==='End'?clips.length-1:(i+(e.key==='ArrowDown'?1:-1)+clips.length)%clips.length;
+    picks.children[target].focus();
   };
-  openCollection(0);
-  let hasBeenVisible=false;
+  $('#copyClip').onclick=async()=>{
+    const url=new URL(location.href);
+    url.searchParams.set('film',current.id);url.hash='player';
+    try{
+      await navigator.clipboard.writeText(url.href);
+      $('#copied').textContent='Link copied';
+      clearTimeout(messageTimer);
+      messageTimer=setTimeout(()=>$('#copied').textContent='',2400);
+    }catch{window.prompt('Copy this video link',url.href)}
+  };
+  $('.toList').onclick=()=>sort.focus({preventScroll:true});
+  window.showBrand=key=>{sort.value='featured';render(key)};
+  const linked=new URLSearchParams(location.search).get('film');
+  render('all',false,all.find(c=>c.id===linked));
   new IntersectionObserver(entries=>{
     for(const entry of entries){
-      if(entry.isIntersecting)hasBeenVisible=true;
-      else if(hasBeenVisible){
-        if(video && document.pictureInPictureElement!==video)video.pause();
-        if(liveFrame)cue(collections[shelf].clips[position],false);
-        hasBeenVisible=false;
-      }
+      if(!entry.isIntersecting && frame.querySelector('iframe')&&!document.fullscreenElement)poster();
     }
   }).observe(frame);
   sync();

@@ -1,11 +1,8 @@
 const $=s=>document.querySelector(s);
-const menu=$('#menu'),nav=$('nav');
-function toggle(open){nav.classList.toggle('open',open);menu.setAttribute('aria-expanded',open);menu.textContent=open?'×':'☰'}
-menu.onclick=()=>toggle(!nav.classList.contains('open'));
-document.addEventListener('click',e=>{if(e.target!==menu)toggle(false)});
+const nav=$('#nav');
 const actor=$('#actor'), docks=[...document.querySelectorAll('.dock')];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const poses=['','-6%','-102%','-206%','','-102%','','-206%'];
+const poses=['','-206%','-6%','-102%','','-206%'];
 let current=0,flight;
 function arrive(n){
  if(n===current)return;
@@ -28,11 +25,16 @@ function arrive(n){
 }
 function sync(){
  let n=0;
- docks.forEach((d,i)=>{if(d.getBoundingClientRect().top<innerHeight*.68)n=i});
+ docks.forEach((d,i)=>{if(d.getBoundingClientRect().top<Math.max(160,innerHeight*.39))n=i});
  if(scrollY<24)n=0;
  if(innerHeight+scrollY>=document.documentElement.scrollHeight-3)n=docks.length-1;
  arrive(n);
- [...nav.children].forEach((a,i)=>a.classList.toggle('active',i===n));
+ const activeId=docks[n].closest('section,footer').id;
+ for(const a of [...nav.children,$('.contact-links .btn')]){
+  const active=a.hash==='#'+activeId;
+  a.classList.toggle('active',active);
+  if(active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+ }
 }
 addEventListener('scroll',sync,{passive:true});addEventListener('resize',sync);
 const jobs=[
@@ -86,7 +88,6 @@ for(const d of [modal,collection]) d.onclick=e=>{
  if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close();
 };
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape')toggle(false);
  if(!modal.open)return;
  if(e.key==='ArrowRight')show(position+1);
  if(e.key==='ArrowLeft')show(position-1);
@@ -134,36 +135,61 @@ function websites(){
  stage.append(a);
  }
 }
-function social(){
- stage.className='wall';
- for(const [id,name] of [['raif','Raif Leather'],['biggest','Biggest']]){
- const col=document.createElement('article'),links=work.links[id];
- col.innerHTML='<div class="railhead"><div><h3>'+name+'</h3><small>'+links.length+' Facebook originals · Posts open in a new tab</small></div><div><button aria-label="Scroll left">←</button><button aria-label="Scroll right">→</button></div></div><div class="rail"></div>';
- const rail=col.querySelector('.rail');
- const order=links.map((u,i)=>i);if(id==='biggest')order.push(...order.splice(0,3));
- for(const i of order){
- const url=links[i],type=url.includes('/share/r/')?'Reel':url.includes('/share/v/')?'Video':'Post';
- const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
- if(type!=='Post'){
-   a.href='#player';a.removeAttribute('target');
-   a.addEventListener('click',()=>window.playOriginal(id,i));
- }
- a.innerHTML='<img loading="lazy" src="'+work.thumbs[id][i]+'" alt="">'+(type==='Post'?'':'<b>▶</b>')+'<span>'+type+' '+pad(i+1)+(type==='Post'?' ↗':'')+'</span>';rail.append(a);
- }
- col.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>rail.scrollBy({left:(i?1:-1)*(rail.firstChild.offsetWidth+18),behavior:reduce.matches?'instant':'smooth'}));
- stage.append(col);
- }
+function designLibrary(){
+ campaigns();
+ const posts=document.createElement('div');
+ posts.className='postShelf';
+ posts.innerHTML='<h3>Biggest on Facebook</h3>';
+ const names=['Quilted vests','Shirt collection','Button details','Blazer collection'];
+ work.links.biggest.forEach((url,i)=>{
+  if(!url.includes('/share/p/'))return;
+  const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+  a.innerHTML='<img loading="lazy" src="'+work.thumbs.biggest[i]+'" alt=""><span>'+names.shift()+' ↗</span>';
+  posts.append(a);
+ });
+ stage.append(posts);
 }
-const groups=[['Social design',campaigns],['Company profiles',publications],['Websites',websites],['Reels & posts',social]];
-for(const [name,render] of groups){
+const groups=[['Case studies',null,'work'],['Social design',designLibrary,'library'],['Company profiles',publications,'profiles'],['Websites',websites,'websites']];
+function displayCategory(i){
+ for(const b of $('#tabs').children)b.setAttribute('aria-pressed',b===$('#tabs').children[i]);
+ stage.replaceChildren();
+ $('#stories').hidden=i!==0;
+ stage.hidden=i===0;
+ groups[i][1]?.();
+ sync();
+}
+function setHash(id){
+ const url=new URL(location.href);url.hash=id;
+ history.replaceState(history.state,'',url);
+}
+groups.forEach(([name,render,key],i)=>{
  const btn=document.createElement('button');btn.textContent=name;
- btn.onclick=()=>{
- for(const b of $('#tabs').children)b.setAttribute('aria-pressed',b===btn);
- stage.replaceChildren();render();sync();
- };
+ btn.onclick=()=>{displayCategory(i);setHash(key)};
  $('#tabs').append(btn);
+});
+const aboutTabs=[...document.querySelectorAll('.about-tabs button')];
+function showAbout(index){
+ aboutTabs.forEach((b,i)=>{
+  b.setAttribute('aria-pressed',i===index);
+  document.getElementById(b.getAttribute('aria-controls')).hidden=i!==index;
+ });
+ sync();
 }
-$('#tabs button').click();document.fonts.ready.then(sync);
+aboutTabs.forEach((b,i)=>b.onclick=()=>{showAbout(i);setHash(i?'skills':'experience')});
+function sectionLink(){
+ const hash=location.hash.slice(1),i=groups.findIndex(g=>g[2]===hash);
+ if(i>0){
+   displayCategory(i);
+   $('#work').scrollIntoView({behavior:'instant'});
+ }
+ if(hash==='skills'){
+   showAbout(1);
+   $('#experience').scrollIntoView({behavior:'instant'});
+ }
+ sync();
+}
+window.addEventListener('hashchange',sectionLink);
+document.fonts.ready.then(sectionLink);
 $('#zoom').onclick=()=>{if($('#media').classList.contains('enlarge'))return resetZoom();$('#media').classList.add('enlarge');$('#zoom').textContent='−';$('#zoom').setAttribute('aria-pressed',true)};
 $('#media').ontouchend=e=>{if($('#media').classList.contains('enlarge'))return;let dx=e.changedTouches[0].clientX-start;if(Math.abs(dx)>55)show(position-Math.sign(dx))};
 const stories=[
@@ -179,11 +205,16 @@ function feature(n){
  box.className='feature f'+id;
  box.innerHTML='<div class="story"><div class="label">'+brand+' &nbsp; / &nbsp; '+industry+'</div><h3>'+title+'</h3><b>'+question+'</b><p>'+answer+'</p><div class="storyLinks"><button class="btn">View designs ↗</button>'+(url===null?'<button class="readBook">'+cta+' ↗</button>':'<a href="'+work.web[url]+'" target="_blank" rel="noopener">'+cta+' ↗</a>')+'</div></div><div class="storyArt">'+ids.map(i=>'<button aria-label="Enlarge '+brand+' artwork"><img src="'+work.art[slug][i%work.art[slug].length]+'" alt=""></button>').join('')+'</div><div class="switcher">'+stories.map(([k])=>'<button aria-pressed="'+(k===id)+'">'+brands[k][1]+'</button>').join('')+'</div>';
  box.querySelector('.btn').onclick=()=>browse(slug,brand);
+ if(id>0){
+   const films=document.createElement('a');films.href='#player';films.textContent='Watch videos ↑';
+   films.onclick=()=>window.showBrand(id===1?'raif':'biggest');
+   box.querySelector('.storyLinks').append(films);
+ }
  if(url===null)box.querySelector('.readBook').onclick=()=>openPages(work.books[0]);
  box.querySelectorAll('.storyArt button').forEach((el,i)=>el.onclick=()=>openPages({title:brand,pages:work.art[slug],total:work.art[slug].length,art:true},ids[i]%work.art[slug].length));
  box.querySelectorAll('.switcher button').forEach((el,i)=>el.onclick=()=>{feature(i);box.querySelectorAll('.switcher button')[i].focus({preventScroll:true})});
 }
-feature(0);
+feature(0);displayCategory(0);
 const plan=[
  ['Define the goal','What should the visitor do?','For an immersive training campaign, I’d start with one action. A request for a demo tells me more about buyer interest than a like.','Goal','Qualified demo requests'],
  ['Research the buyer','Who decides on training?','I’d compare how suppliers explain their systems, then separate the concerns of training managers and operators. One needs a business case. The other needs a realistic practice session.','Audience','Training managers'],
@@ -290,7 +321,7 @@ reader.onkeydown=e=>{
 reader.onclose=()=>{const old=flip;flip=null;old?.destroy();loupe.replaceChildren();desk.replaceChildren()};
 addEventListener('resize',()=>{if(reader.open)requestAnimationFrame(updateBook)});
 document.querySelectorAll('.toys button').forEach(b=>b.onclick=()=>{
- const target=$('#tabs').children[+b.dataset.group];target.click();$('#library').scrollIntoView();target.focus({preventScroll:true});
+ const target=$('#tabs').children[1+Number(b.dataset.group)];target.click();$('#work').scrollIntoView();target.focus({preventScroll:true});
 });
 const motionWatcher=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries)if(isIntersecting){
