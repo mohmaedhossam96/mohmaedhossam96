@@ -5,7 +5,7 @@ menu.onclick=()=>toggle(!nav.classList.contains('open'));
 document.addEventListener('click',e=>{if(e.target!==menu)toggle(false)});
 const actor=$('#actor'), docks=[...document.querySelectorAll('.dock')];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const poses=['','-6%','','-102%','','-206%'];
+const poses=['','-6%','-102%','-206%','','-102%','','-206%'];
 let current=0,flight;
 function arrive(n){
  if(n===current)return;
@@ -138,13 +138,17 @@ function social(){
  stage.className='wall';
  for(const [id,name] of [['raif','Raif Leather'],['biggest','Biggest']]){
  const col=document.createElement('article'),links=work.links[id];
- col.innerHTML='<div class="railhead"><div><h3>'+name+'</h3><small>'+links.length+' Facebook links · Opens in a new tab</small></div><div><button aria-label="Scroll left">←</button><button aria-label="Scroll right">→</button></div></div><div class="rail"></div>';
+ col.innerHTML='<div class="railhead"><div><h3>'+name+'</h3><small>'+links.length+' Facebook originals · Posts open in a new tab</small></div><div><button aria-label="Scroll left">←</button><button aria-label="Scroll right">→</button></div></div><div class="rail"></div>';
  const rail=col.querySelector('.rail');
  const order=links.map((u,i)=>i);if(id==='biggest')order.push(...order.splice(0,3));
  for(const i of order){
  const url=links[i],type=url.includes('/share/r/')?'Reel':url.includes('/share/v/')?'Video':'Post';
  const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
- a.innerHTML='<img loading="lazy" src="'+work.thumbs[id][i]+'" alt="">'+(type==='Post'?'':'<b>▶</b>')+'<span>'+type+' '+pad(i+1)+' ↗</span>';rail.append(a);
+ if(type!=='Post'){
+   a.href='#player';a.removeAttribute('target');
+   a.addEventListener('click',()=>window.playOriginal(id,i));
+ }
+ a.innerHTML='<img loading="lazy" src="'+work.thumbs[id][i]+'" alt="">'+(type==='Post'?'':'<b>▶</b>')+'<span>'+type+' '+pad(i+1)+(type==='Post'?' ↗':'')+'</span>';rail.append(a);
  }
  col.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>rail.scrollBy({left:(i?1:-1)*(rail.firstChild.offsetWidth+18),behavior:reduce.matches?'instant':'smooth'}));
  stage.append(col);
