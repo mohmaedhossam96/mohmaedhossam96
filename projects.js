@@ -510,6 +510,10 @@ const work = {
       "assets/websites/10.webp",
       "assets/websites/11.webp"
     ],
+    "2": [
+      "assets/websites/20.webp",
+      "assets/websites/21.webp"
+    ],
     "3": [
       "assets/websites/30.webp",
       "assets/websites/31.webp"

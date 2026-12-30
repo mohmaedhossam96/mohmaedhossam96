@@ -1,5 +1,5 @@
 // Keep browser-restored section positions stable as the project and ad grids populate.
-if(location.hash){
+if(location.hash&&location.hash!=='#tafe-arabia'){
  const root=document.documentElement;
  root.style.overflowAnchor='none';
  window.addEventListener('load',()=>requestAnimationFrame(()=>root.style.removeProperty('overflow-anchor')),{once:true});
@@ -137,6 +137,11 @@ function websites(){
  const a=document.createElement('a');a.href=work.web[i];a.target='_blank';a.rel='noopener noreferrer';
  const images=work.screens[i];
  a.innerHTML=(images?'<div class="deviceset"><img loading="lazy" src="'+images[0]+'" alt="Desktop preview"><img loading="lazy" src="'+images[1]+'" alt="Mobile preview"></div>':'')+'<div class="info"><div><strong>'+names[i]+'</strong><small>'+industries[i]+'</small></div><span class="enter">'+arrow+'</span></div>';
+ if(a.hostname==='tafearabia.edu.sa'){
+   a.id='tafe-arabia';
+   a.title='Visit '+a.hostname+' (opens in a new tab)';
+   a.querySelector('small').append(' · '+a.hostname);
+ }
  if(!images)a.className='textsite';
  stage.append(a);
  }
@@ -192,6 +197,13 @@ function sectionLink(){
    displayCategory(i);
    $('#work').scrollIntoView({behavior:'instant'});
  }
+ if(hash==='tafe-arabia'){
+   displayCategory(groups.findIndex(g=>g[2]==='websites'));
+   const root=document.documentElement;
+   root.style.overflowAnchor='none';
+   $('#tafe-arabia').scrollIntoView({behavior:'instant',block:'center'});
+   requestAnimationFrame(()=>requestAnimationFrame(()=>root.style.removeProperty('overflow-anchor')));
+ }
  if(hash==='skills'){
    showAbout(1);
    $('#experience').scrollIntoView({behavior:'instant'});
@@ -199,7 +211,7 @@ function sectionLink(){
  sync();
 }
 window.addEventListener('hashchange',sectionLink);
-document.fonts.ready.then(sectionLink);
+document.addEventListener('DOMContentLoaded',()=>document.fonts.ready.then(sectionLink),{once:true});
 $('#zoom').onclick=()=>{if($('#media').classList.contains('enlarge'))return resetZoom();$('#media').classList.add('enlarge');$('#zoom').textContent='−';$('#zoom').setAttribute('aria-pressed',true)};
 $('#media').ontouchend=e=>{if($('#media').classList.contains('enlarge'))return;let dx=e.changedTouches[0].clientX-start;if(Math.abs(dx)>55)show(position-Math.sign(dx))};
 displayCategory(0);
