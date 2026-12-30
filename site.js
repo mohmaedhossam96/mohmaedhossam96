@@ -1,3 +1,9 @@
+// Keep browser-restored section positions stable as the project and ad grids populate.
+if(location.hash){
+ const root=document.documentElement;
+ root.style.overflowAnchor='none';
+ window.addEventListener('load',()=>requestAnimationFrame(()=>root.style.removeProperty('overflow-anchor')),{once:true});
+}
 const $=s=>document.querySelector(s);
 const nav=$('#nav');
 const actor=$('#actor'), docks=[...document.querySelectorAll('.dock')];
