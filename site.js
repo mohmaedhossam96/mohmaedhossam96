@@ -1,5 +1,5 @@
 // Keep browser-restored section positions stable as the project and ad grids populate.
-if(location.hash&&location.hash!=='#tafe-arabia'){
+if(location.hash){
  const root=document.documentElement;
  root.style.overflowAnchor='none';
  window.addEventListener('load',()=>requestAnimationFrame(()=>root.style.removeProperty('overflow-anchor')),{once:true});
@@ -136,7 +136,7 @@ function websites(){
  for(const i of [0,1,3,6,4,5,7,2,8,9]){
  const a=document.createElement('a');a.href=work.web[i];a.target='_blank';a.rel='noopener noreferrer';
  const images=work.screens[i];
- a.innerHTML=(images?'<div class="deviceset"><img loading="lazy" src="'+images[0]+'" alt="Desktop preview"><img loading="lazy" src="'+images[1]+'" alt="Mobile preview"></div>':'')+'<div class="info"><div><strong>'+names[i]+'</strong><small>'+industries[i]+'</small></div><span class="enter">'+arrow+'</span></div>';
+ a.innerHTML=(images?'<div class="deviceset"><img loading="lazy" src="'+images[0]+'" width="1366" height="900" style="height:auto" alt="Desktop preview"><img loading="lazy" src="'+images[1]+'" width="390" height="844" style="height:auto" alt="Mobile preview"></div>':'')+'<div class="info"><div><strong>'+names[i]+'</strong><small>'+industries[i]+'</small></div><span class="enter">'+arrow+'</span></div>';
  if(a.hostname==='tafearabia.edu.sa'){
    a.id='tafe-arabia';
    a.title='Visit '+a.hostname+' (opens in a new tab)';
@@ -199,10 +199,7 @@ function sectionLink(){
  }
  if(hash==='tafe-arabia'){
    displayCategory(groups.findIndex(g=>g[2]==='websites'));
-   const root=document.documentElement;
-   root.style.overflowAnchor='none';
    $('#tafe-arabia').scrollIntoView({behavior:'instant',block:'center'});
-   requestAnimationFrame(()=>requestAnimationFrame(()=>root.style.removeProperty('overflow-anchor')));
  }
  if(hash==='skills'){
    showAbout(1);
