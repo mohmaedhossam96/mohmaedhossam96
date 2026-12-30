@@ -153,6 +153,11 @@
     return {key,i,id,title,likes,comments,views,url,reel,thumb:work.thumbs[key][i],
       brand:key==='biggest'?'Biggest':'Raif Leather'};
   });
+  // The headline always covers the full collection, independent of the playlist filter.
+  const total=field=>all.reduce((sum,clip)=>sum+clip[field],0).toLocaleString('en-US');
+  $('#sumLikes').textContent=total('likes');
+  $('#sumComments').textContent=total('comments');
+  $('#totalVideos').textContent=all.length;
   const frame=$('#frame'),picks=$('#picks'),filters=$('#shelves'),sort=$('#sortClips');
   const icon=name=>'<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>';
   const viewLink=$('#viewOriginal');
@@ -257,7 +262,6 @@
     }catch{window.prompt('Copy this video link',url.href)}
   };
   $('.toList').onclick=()=>sort.focus({preventScroll:true});
-  window.showBrand=key=>{sort.value='featured';render(key)};
   const linked=new URLSearchParams(location.search).get('film');
   render('all',false,all.find(c=>c.id===linked));
   new IntersectionObserver(entries=>{

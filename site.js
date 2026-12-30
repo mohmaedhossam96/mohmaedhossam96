@@ -149,13 +149,11 @@ function designLibrary(){
  });
  stage.append(posts);
 }
-const groups=[['Case studies',null,'work'],['Social design',designLibrary,'library'],['Company profiles',publications,'profiles'],['Websites',websites,'websites']];
+const groups=[['Social design',designLibrary,'library'],['Company profiles',publications,'profiles'],['Websites',websites,'websites']];
 function displayCategory(i){
  for(const b of $('#tabs').children)b.setAttribute('aria-pressed',b===$('#tabs').children[i]);
  stage.replaceChildren();
- $('#stories').hidden=i!==0;
- stage.hidden=i===0;
- groups[i][1]?.();
+ groups[i][1]();
  sync();
 }
 function setHash(id){
@@ -167,6 +165,12 @@ groups.forEach(([name,render,key],i)=>{
  btn.onclick=()=>{displayCategory(i);setHash(key)};
  $('#tabs').append(btn);
 });
+// Use the same linked, verified brand artwork in both placements.
+for(const link of document.querySelectorAll('.clientBand .track a')){
+ const brand=link.cloneNode(true);
+ brand.querySelector('img').loading='lazy';
+ $('.brandGrid').append(brand);
+}
 const aboutTabs=[...document.querySelectorAll('.about-tabs button')];
 function showAbout(index){
  aboutTabs.forEach((b,i)=>{
@@ -178,7 +182,7 @@ function showAbout(index){
 aboutTabs.forEach((b,i)=>b.onclick=()=>{showAbout(i);setHash(i?'skills':'experience')});
 function sectionLink(){
  const hash=location.hash.slice(1),i=groups.findIndex(g=>g[2]===hash);
- if(i>0){
+ if(i>=0){
    displayCategory(i);
    $('#work').scrollIntoView({behavior:'instant'});
  }
@@ -192,29 +196,7 @@ window.addEventListener('hashchange',sectionLink);
 document.fonts.ready.then(sectionLink);
 $('#zoom').onclick=()=>{if($('#media').classList.contains('enlarge'))return resetZoom();$('#media').classList.add('enlarge');$('#zoom').textContent='−';$('#zoom').setAttribute('aria-pressed',true)};
 $('#media').ontouchend=e=>{if($('#media').classList.contains('enlarge'))return;let dx=e.changedTouches[0].clientX-start;if(Math.abs(dx)>55)show(position-Math.sign(dx))};
-const stories=[
- [0,'Training for the moments that matter.','How can a single post explain why a team should practise in VR?','I started with the cost of a mistake. A stopped machine, an inspection and a fire put the reader in a specific work situation before introducing the technology.',[5,4,7], 'Visit EKSON',0],
- [1,'Showing how leather feels.','How do you show texture and finish through a screen?','I paired close-up material shots with product codes and finished pieces. The same visual language carries into the company profile, where buyers can explore the range.',[2,12,9],'Read the profile',null],
- [2,'Making fit visible.','What does a shopper need to see before choosing a size?','I put the clothes on models, kept the available sizes prominent and used individual product shots to show fabric and cut. The jacket page gives shoppers a direct route to order.',[1,11,12],'See the jacket',8]
-];
-let selected=0;
-function feature(n){
- selected=(n+stories.length)%stories.length;
- const [id,title,question,answer,ids,cta,url]=stories[selected], [slug,brand,industry]=brands[id];
- const box=$('#stories');
- box.className='feature f'+id;
- box.innerHTML='<div class="story"><div class="label">'+brand+' &nbsp; / &nbsp; '+industry+'</div><h3>'+title+'</h3><b>'+question+'</b><p>'+answer+'</p><div class="storyLinks"><button class="btn">View designs ↗</button>'+(url===null?'<button class="readBook">'+cta+' ↗</button>':'<a href="'+work.web[url]+'" target="_blank" rel="noopener">'+cta+' ↗</a>')+'</div></div><div class="storyArt">'+ids.map(i=>'<button aria-label="Enlarge '+brand+' artwork"><img src="'+work.art[slug][i%work.art[slug].length]+'" alt=""></button>').join('')+'</div><div class="switcher">'+stories.map(([k])=>'<button aria-pressed="'+(k===id)+'">'+brands[k][1]+'</button>').join('')+'</div>';
- box.querySelector('.btn').onclick=()=>browse(slug,brand);
- if(id>0){
-   const films=document.createElement('a');films.href='#player';films.textContent='Watch videos ↑';
-   films.onclick=()=>window.showBrand(id===1?'raif':'biggest');
-   box.querySelector('.storyLinks').append(films);
- }
- if(url===null)box.querySelector('.readBook').onclick=()=>openPages(work.books[0]);
- box.querySelectorAll('.storyArt button').forEach((el,i)=>el.onclick=()=>openPages({title:brand,pages:work.art[slug],total:work.art[slug].length,art:true},ids[i]%work.art[slug].length));
- box.querySelectorAll('.switcher button').forEach((el,i)=>el.onclick=()=>{feature(i);box.querySelectorAll('.switcher button')[i].focus({preventScroll:true})});
-}
-feature(0);displayCategory(0);
+displayCategory(0);
 const plan=[
  ['Define the goal','What should the visitor do?','For an immersive training campaign, I’d start with one action. A request for a demo tells me more about buyer interest than a like.','Goal','Qualified demo requests'],
  ['Research the buyer','Who decides on training?','I’d compare how suppliers explain their systems, then separate the concerns of training managers and operators. One needs a business case. The other needs a realistic practice session.','Audience','Training managers'],
@@ -321,7 +303,7 @@ reader.onkeydown=e=>{
 reader.onclose=()=>{const old=flip;flip=null;old?.destroy();loupe.replaceChildren();desk.replaceChildren()};
 addEventListener('resize',()=>{if(reader.open)requestAnimationFrame(updateBook)});
 document.querySelectorAll('.toys button').forEach(b=>b.onclick=()=>{
- const target=$('#tabs').children[1+Number(b.dataset.group)];target.click();$('#work').scrollIntoView();target.focus({preventScroll:true});
+ const target=$('#tabs').children[Number(b.dataset.group)];target.click();$('#work').scrollIntoView();target.focus({preventScroll:true});
 });
 const motionWatcher=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries)if(isIntersecting){
